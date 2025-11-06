@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: flow-app
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: JAVA_OPTS
+        value: -Xmx512m -Xms256m
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
