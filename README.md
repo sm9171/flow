@@ -19,19 +19,21 @@
   - 중복 방지
 
 ### 3. 데이터 관리
-- H2 인메모리 데이터베이스 사용
-- 애플리케이션 시작 시 고정 확장자 자동 로딩
+- H2 데이터베이스 사용 (개발: 인메모리, 프로덕션: 파일)
+- Flyway 마이그레이션을 통한 스키마 및 초기 데이터 자동 관리
 - 대소문자 구분 없음 (소문자로 자동 변환)
 
 ## 기술 스택
 
 - **Java**: 21
 - **Spring Boot**: 3.5.7
-- **Database**: H2 (In-Memory)
+- **Database**: H2 (In-Memory / File)
 - **ORM**: Spring Data JPA
+- **Migration**: Flyway
 - **Template Engine**: Thymeleaf
 - **Documentation**: Spring REST Docs
 - **Build Tool**: Gradle
+- **Deployment**: Docker, Render
 
 ## 프로젝트 구조
 
@@ -40,8 +42,6 @@ flow/
 ├── src/
 │   ├── main/
 │   │   ├── java/org/example/flow/
-│   │   │   ├── config/
-│   │   │   │   └── DataInitializer.java        # 초기 데이터 로딩
 │   │   │   ├── controller/
 │   │   │   │   └── ExtensionController.java    # REST API 컨트롤러
 │   │   │   ├── domain/
@@ -60,7 +60,13 @@ flow/
 │   │   │   │   └── ExtensionService.java       # 비즈니스 로직
 │   │   │   └── FlowApplication.java            # 메인 애플리케이션
 │   │   └── resources/
-│   │       ├── application.yml                  # 설정 파일
+│   │       ├── application.yml                  # 개발 환경 설정
+│   │       ├── application-prod.yml             # 프로덕션 환경 설정
+│   │       ├── db/migration/                    # Flyway 마이그레이션
+│   │       │   ├── V1__Create_tables.sql
+│   │       │   └── V2__Insert_initial_data.sql
+│   │       ├── static/docs/                     # API 문서 (빌드 후 생성)
+│   │       │   └── index.html
 │   │       └── templates/
 │   │           └── index.html                   # 메인 페이지
 │   ├── test/
@@ -69,7 +75,10 @@ flow/
 │   │           └── ExtensionControllerTest.java # REST Docs 테스트
 │   └── docs/
 │       └── asciidoc/
-│           └── index.adoc                       # API 문서
+│           └── index.adoc                       # API 문서 소스
+├── Dockerfile                                    # Docker 이미지 빌드
+├── .dockerignore                                 # Docker 빌드 제외 파일
+├── render.yaml                                   # Render 배포 설정
 ├── build.gradle                                  # 빌드 설정
 └── README.md
 ```
@@ -255,10 +264,11 @@ gradlew asciidoctor
 - 커스텀 확장자 중복 확인
 - 입력 형식 유효성 검증 (영문자, 숫자만)
 
-### 2. 초기 데이터 로딩
-- `ApplicationRunner`를 사용하여 애플리케이션 시작 시 자동 실행
-- 고정 확장자 7개를 데이터베이스에 로딩
-- 이미 존재하는 경우 스킵
+### 2. 데이터베이스 마이그레이션
+- Flyway를 사용한 스키마 버전 관리
+- V1: 테이블 생성 (fixed_extensions, custom_extensions)
+- V2: 고정 확장자 7개 초기 데이터 삽입
+- 애플리케이션 시작 시 자동 마이그레이션 실행
 
 ### 3. 트랜잭션 관리
 - `@Transactional(readOnly = true)` - 조회 메서드 최적화
@@ -305,9 +315,43 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: none  # Flyway가 스키마 관리
     show-sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8082}  # 환경변수 지원
 ```
+
+## 배포
+
+### Render 클라우드 배포
+
+이 프로젝트는 Render 플랫폼에 배포할 수 있도록 설정되어 있습니다.
+
+#### 배포 파일
+- `Dockerfile`: Docker 이미지 빌드 설정
+- `render.yaml`: Render 웹 서비스 설정
+- `application-prod.yml`: 프로덕션 환경 설정
+
+#### 배포 방법
+1. GitHub 리포지토리에 코드 푸시
+2. Render 대시보드에서 "New Web Service" 생성
+3. GitHub 리포지토리 연결
+4. Runtime: Docker 선택
+5. 자동 배포 시작
+
+자세한 배포 가이드는 [DEPLOYMENT.md](DEPLOYMENT.md) 문서를 참조하세요.
+
+#### 프로덕션 환경
+- H2 파일 모드로 데이터 영구 저장
+- 로깅 레벨 최적화 (INFO)
+- Thymeleaf 캐시 활성화
+- PORT 환경변수로 동적 포트 설정
 
 ## 라이센스
 
