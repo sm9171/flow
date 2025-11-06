@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>파일 확장자 차단 시스템</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .extensions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .extension-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .extension-item:hover {
+            background-color: #f0f0f0;
+            border-color: #999;
+        }
+
+        .extension-item.blocked {
+            background-color: #ffebee;
+            border-color: #f44336;
+        }
+
+        .extension-item input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .extension-name {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .delete-btn {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+
+        .delete-btn:hover {
+            background-color: #d32f2f;
+        }
+
+        .add-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .add-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .add-btn {
+            padding: 10px 20px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .add-btn:hover {
+            background-color: #1976D2;
+        }
+
+        .count-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .message {
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>파일 확장자 차단 시스템</h1>
+    <p class="subtitle">파일 첨부 시 차단할 확장자를 관리합니다</p>
+
+    <div id="messageBox" class="message"></div>
+
+    <!-- 고정 확장자 섹션 -->
+    <div class="section">
+        <div class="section-title">
+            <span>고정 확장자</span>
+        </div>
+        <div class="extensions-grid" id="fixedExtensions">
+            <div th:each="ext : ${extensions.fixedExtensions}"
+                 class="extension-item"
+                 th:classappend="${ext.isBlocked} ? 'blocked' : ''"
+                 th:onclick="'toggleFixed(' + ${ext.id} + ')'">
+                <input type="checkbox"
+                       th:id="'fixed-' + ${ext.id}"
+                       th:checked="${ext.isBlocked}"
+                       onclick="event.stopPropagation()">
+                <span class="extension-name" th:text="${ext.extensionName}"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 확장자 섹션 -->
+    <div class="section">
+        <div class="section-title">
+            <span>커스텀 확장자</span>
+            <span class="count-info" th:text="${extensions.currentCustomCount} + '/' + ${extensions.maxCustomCount}"></span>
+        </div>
+
+        <div class="add-form">
+            <input type="text"
+                   id="extensionInput"
+                   class="add-input"
+                   placeholder="확장자를 입력하세요 (예: pdf, zip)"
+                   maxlength="20">
+            <button class="add-btn" onclick="addCustomExtension()">+ 추가</button>
+        </div>
+
+        <div class="extensions-grid" id="customExtensions">
+            <div th:each="ext : ${extensions.customExtensions}"
+                 class="extension-item blocked"
+                 th:attr="data-id=${ext.id}">
+                <input type="checkbox" checked disabled>
+                <span class="extension-name" th:text="${ext.extensionName}"></span>
+                <button class="delete-btn" th:onclick="'deleteCustom(' + ${ext.id} + ')'">×</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 메시지 표시 함수
+    function showMessage(message, isSuccess) {
+        const messageBox = document.getElementById('messageBox');
+        messageBox.textContent = message;
+        messageBox.className = 'message ' + (isSuccess ? 'success' : 'error') + ' show';
+
+        setTimeout(() => {
+            messageBox.classList.remove('show');
+        }, 3000);
+    }
+
+    // 고정 확장자 토글
+    function toggleFixed(id) {
+        fetch(`/api/extensions/fixed/${id}/toggle`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(data.message, true);
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    showMessage(data.message, false);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('오류가 발생했습니다', false);
+            });
+    }
+
+    // 커스텀 확장자 추가
+    function addCustomExtension() {
+        const input = document.getElementById('extensionInput');
+        const extensionName = input.value.trim();
+
+        if (!extensionName) {
+            showMessage('확장자를 입력해주세요', false);
+            return;
+        }
+
+        fetch('/api/extensions/custom', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ extensionName: extensionName })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(data.message, true);
+                    input.value = '';
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    showMessage(data.message, false);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('오류가 발생했습니다', false);
+            });
+    }
+
+    // 커스텀 확장자 삭제
+    function deleteCustom(id) {
+        if (!confirm('이 확장자를 삭제하시겠습니까?')) {
+            return;
+        }
+
+        fetch(`/api/extensions/custom/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(data.message, true);
+                    setTimeout(() => location.reload(), 500);
+                } else {
+                    showMessage(data.message, false);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('오류가 발생했습니다', false);
+            });
+    }
+
+    // Enter 키로 추가
+    document.getElementById('extensionInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            addCustomExtension();
+        }
+    });
+</script>
+</body>
+</html>
