@@ -1,0 +1,188 @@
+= 파일 확장자 차단 시스템 API 문서
+:doctype: book
+:icons: font
+:source-highlighter: highlightjs
+:toc: left
+:toclevels: 3
+:sectlinks:
+
+[[overview]]
+== 개요
+
+파일 확장자 차단 시스템의 REST API 문서입니다.
+
+이 시스템은 파일 첨부 시 차단할 확장자를 관리하는 기능을 제공합니다.
+
+[[overview-http-verbs]]
+=== HTTP 동사
+
+본 REST API에서 사용하는 HTTP 동사(verbs)는 다음과 같습니다.
+
+|===
+| 동사 | 용례
+
+| `GET`
+| 리소스를 가져올 때 사용
+
+| `POST`
+| 새 리소스를 만들거나 상태를 변경할 때 사용
+
+| `DELETE`
+| 리소스를 삭제
+|===
+
+[[overview-http-status-codes]]
+=== HTTP 상태 코드
+
+본 REST API에서 사용하는 HTTP 상태 코드는 다음과 같습니다.
+
+|===
+| 상태 코드 | 용례
+
+| `200 OK`
+| 요청을 성공적으로 처리함
+
+| `400 Bad Request`
+| 잘못된 요청을 보낸 경우
+
+| `404 Not Found`
+| 요청한 리소스가 없음
+
+| `500 Internal Server Error`
+| 서버 내부 오류
+|===
+
+[[resources]]
+== API 엔드포인트
+
+[[resources-extensions]]
+=== 확장자 관리
+
+파일 확장자를 관리하는 API입니다.
+
+[[resources-extensions-toggle-fixed]]
+==== 고정 확장자 차단 상태 토글
+
+고정 확장자의 차단 상태를 토글(켜기/끄기)합니다.
+
+operation::extensions/toggle-fixed[snippets='path-parameters,response-fields,curl-request,http-response']
+
+===== Example Request
+include::{snippets}/extensions/toggle-fixed/curl-request.adoc[]
+
+===== Example Response
+include::{snippets}/extensions/toggle-fixed/http-response.adoc[]
+
+===== Response Fields
+include::{snippets}/extensions/toggle-fixed/response-fields.adoc[]
+
+[[resources-extensions-add-custom]]
+==== 커스텀 확장자 추가
+
+새로운 커스텀 확장자를 추가합니다.
+
+* 최대 200개까지 추가 가능
+* 확장자는 영문자와 숫자만 가능 (최대 20자)
+* 고정 확장자와 중복 불가
+* 기존 커스텀 확장자와 중복 불가
+
+operation::extensions/add-custom[snippets='request-fields,response-fields,curl-request,http-response']
+
+===== Example Request
+include::{snippets}/extensions/add-custom/curl-request.adoc[]
+
+===== Request Fields
+include::{snippets}/extensions/add-custom/request-fields.adoc[]
+
+===== Example Response
+include::{snippets}/extensions/add-custom/http-response.adoc[]
+
+===== Response Fields
+include::{snippets}/extensions/add-custom/response-fields.adoc[]
+
+[[resources-extensions-add-custom-duplicate]]
+==== 커스텀 확장자 추가 실패 (중복)
+
+이미 존재하는 확장자를 추가하려고 할 때의 응답입니다.
+
+operation::extensions/add-custom-duplicate[snippets='curl-request,http-response']
+
+===== Example Request
+include::{snippets}/extensions/add-custom-duplicate/curl-request.adoc[]
+
+===== Example Response
+include::{snippets}/extensions/add-custom-duplicate/http-response.adoc[]
+
+[[resources-extensions-add-custom-invalid]]
+==== 커스텀 확장자 추가 실패 (유효하지 않은 형식)
+
+유효하지 않은 형식의 확장자를 추가하려고 할 때의 응답입니다.
+
+operation::extensions/add-custom-invalid[snippets='curl-request,http-response']
+
+===== Example Request
+include::{snippets}/extensions/add-custom-invalid/curl-request.adoc[]
+
+===== Example Response
+include::{snippets}/extensions/add-custom-invalid/http-response.adoc[]
+
+[[resources-extensions-delete-custom]]
+==== 커스텀 확장자 삭제
+
+커스텀 확장자를 삭제합니다.
+
+operation::extensions/delete-custom[snippets='path-parameters,response-fields,curl-request,http-response']
+
+===== Example Request
+include::{snippets}/extensions/delete-custom/curl-request.adoc[]
+
+===== Example Response
+include::{snippets}/extensions/delete-custom/http-response.adoc[]
+
+===== Response Fields
+include::{snippets}/extensions/delete-custom/response-fields.adoc[]
+
+[[database-schema]]
+== 데이터베이스 스키마
+
+=== fixed_extensions (고정 확장자)
+|===
+| 컬럼명 | 타입 | 설명
+
+| id
+| BIGINT
+| 기본키
+
+| extension_name
+| VARCHAR(10)
+| 확장자 이름 (unique)
+
+| is_blocked
+| BOOLEAN
+| 차단 여부
+
+| created_at
+| TIMESTAMP
+| 생성 시간
+
+| updated_at
+| TIMESTAMP
+| 수정 시간
+|===
+
+=== custom_extensions (커스텀 확장자)
+|===
+| 컬럼명 | 타입 | 설명
+
+| id
+| BIGINT
+| 기본키
+
+| extension_name
+| VARCHAR(20)
+| 확장자 이름 (unique)
+
+| created_at
+| TIMESTAMP
+| 생성 시간
+|===
