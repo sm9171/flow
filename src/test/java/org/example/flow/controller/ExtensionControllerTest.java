@@ -54,12 +54,18 @@ class ExtensionControllerTest {
 
     @BeforeEach
     void setUp() {
-        // 테스트용 데이터 준비
-        fixedExtension = FixedExtension.builder()
-                .extensionName("exe")
-                .isBlocked(false)
-                .build();
-        fixedExtensionRepository.save(fixedExtension);
+        // 기존 데이터 정리 및 테스트용 데이터 준비
+        customExtensionRepository.deleteAll();
+
+        // 고정 확장자는 DataInitializer에서 이미 생성되므로 조회하여 사용
+        fixedExtension = fixedExtensionRepository.findByExtensionName("exe")
+                .orElseGet(() -> {
+                    FixedExtension newFixed = FixedExtension.builder()
+                            .extensionName("exe")
+                            .isBlocked(false)
+                            .build();
+                    return fixedExtensionRepository.save(newFixed);
+                });
 
         customExtension = CustomExtension.builder()
                 .extensionName("pdf")
