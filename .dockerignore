@@ -30,4 +30,4 @@ target/
 Thumbs.db
 
 # Test files
-**/test/
+# **/test/  # Keep test files for Spring REST Docs generation

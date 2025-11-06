@@ -12,8 +12,8 @@ RUN ./gradlew dependencies --no-daemon || true
 # Copy source code
 COPY src ./src
 
-# Build the application (skip tests for faster build)
-RUN ./gradlew bootJar --no-daemon -x test
+# Build the application with API documentation
+RUN ./gradlew bootJar --no-daemon
 
 # Runtime stage
 FROM eclipse-temurin:21-jre-jammy
